@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# No MySQL/Postgres service containers: every test runs on SQLite (or a fake),
+# and no test reads a MySQL/Postgres DSN yet. Add them with the first such test.
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "These files are not gofmt-formatted:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Build
+        run: go build ./...
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test with coverage
+        run: go test -count=1 -coverpkg=./... -coverprofile=coverage.out ./...
+
+      - name: Coverage threshold
+        run: |
+          go tool cover -func=coverage.out | tail -1 | awk '{
+            pct = $3
+            sub("%", "", pct)
+            printf "total coverage %s%%\n", pct
+            if (pct + 0 < 75) {
+              print "coverage is below the 75% floor"
+              exit 1
+            }
+          }'
+
+  race:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      # The race detector needs cgo; the local Windows machine has no gcc.
+      - name: Test with race detector
+        env:
+          CGO_ENABLED: "1"
+        run: go test -race -count=1 ./...
+
+  docker:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history so `git describe --tags` sees tag names, not just the
+          # short commit hash of a shallow clone.
+          fetch-depth: 0
+
+      # Version metadata comes from the runner, not from git inside the image
+      # (.dockerignore drops .git). VERSION/BUILD_TIME must reach /version.
+      - name: Build image with version metadata
+        run: |
+          docker build \
+            --build-arg VERSION="$(git describe --tags --always --dirty)" \
+            --build-arg BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            -t larago:ci .

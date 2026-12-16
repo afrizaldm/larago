@@ -1,0 +1,18 @@
+# Ignore all binary files
+/*.exe
+*.dll
+*.so
+*.dylib
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+.env
+/build
+/node_modules
+/logs
+/backup
+/tmp
+.codegraph/
+
+/coverage.out
