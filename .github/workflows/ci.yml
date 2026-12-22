@@ -6,50 +6,46 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 # No MySQL/Postgres service containers: every test runs on SQLite (or a fake),
 # and no test reads a MySQL/Postgres DSN yet. Add them with the first such test.
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Full history so the built-in security scan sees every commit.
+          fetch-depth: 0
 
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
           cache: true
 
-      - name: gofmt
+      - name: Install Gitleaks v8.30.1 (checksum pinned)
         run: |
-          unformatted="$(gofmt -l .)"
-          if [ -n "$unformatted" ]; then
-            echo "These files are not gofmt-formatted:"
-            echo "$unformatted"
-            exit 1
-          fi
+          curl -sSfL -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
 
-      - name: Build
-        run: go build ./...
-
-      - name: Vet
-        run: go vet ./...
-
-      - name: Test with coverage
-        run: go test -count=1 -coverpkg=./... -coverprofile=coverage.out ./...
-
-      - name: Coverage threshold
+      - name: Install Semgrep CE 1.190.0
         run: |
-          go tool cover -func=coverage.out | tail -1 | awk '{
-            pct = $3
-            sub("%", "", pct)
-            printf "total coverage %s%%\n", pct
-            if (pct + 0 < 75) {
-              print "coverage is below the 75% floor"
-              exit 1
-            }
-          }'
+          python3 -m venv "$RUNNER_TEMP/semgrep-venv"
+          "$RUNNER_TEMP/semgrep-venv/bin/pip" install --quiet semgrep==1.190.0
+          echo "$RUNNER_TEMP/semgrep-venv/bin" >> "$GITHUB_PATH"
+
+      - name: make check
+        env:
+          SECURITY_REQUIRE_TOOLS: "1"
+        run: make check
 
   race:
     runs-on: ubuntu-latest
