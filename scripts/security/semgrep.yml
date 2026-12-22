@@ -1,0 +1,128 @@
+rules:
+  - id: larago-exec-dynamic-command
+    languages: [go]
+    severity: ERROR
+    message: >-
+      The program run by exec.Command is not a string literal. Use a constant
+      program name and pass user-controlled values as separate arguments.
+    patterns:
+      - pattern-either:
+          - pattern: exec.Command($CMD, ...)
+          - pattern: exec.CommandContext($CTX, $CMD, ...)
+      - pattern-not: exec.Command("...", ...)
+      - pattern-not: exec.CommandContext($CTX, "...", ...)
+
+  - id: larago-exec-shell
+    languages: [go]
+    severity: ERROR
+    message: >-
+      Invoking a shell from Go re-enables command injection through arguments.
+      Run the target program directly with exec.Command instead.
+    pattern-either:
+      - pattern: exec.Command("sh", ...)
+      - pattern: exec.Command("bash", ...)
+      - pattern: exec.Command("zsh", ...)
+      - pattern: exec.Command("dash", ...)
+      - pattern: exec.Command("cmd", ...)
+      - pattern: exec.Command("cmd.exe", ...)
+      - pattern: exec.Command("powershell", ...)
+      - pattern: exec.Command("pwsh", ...)
+      - pattern: exec.CommandContext($CTX, "sh", ...)
+      - pattern: exec.CommandContext($CTX, "bash", ...)
+      - pattern: exec.CommandContext($CTX, "cmd", ...)
+      - pattern: exec.CommandContext($CTX, "cmd.exe", ...)
+      - pattern: exec.CommandContext($CTX, "powershell", ...)
+      - pattern: exec.CommandContext($CTX, "pwsh", ...)
+
+  - id: larago-gorm-dynamic-query
+    languages: [go]
+    severity: ERROR
+    message: >-
+      A GORM query clause is built from a non-literal value. Use a constant
+      clause with ? placeholders and pass values as arguments.
+    patterns:
+      - pattern-either:
+          - pattern: $DB.Raw($Q, ...)
+          - pattern: $DB.Exec($Q, ...)
+          - pattern: $DB.Where($Q, ...)
+          - pattern: $DB.Or($Q, ...)
+          - pattern: $DB.Not($Q, ...)
+          - pattern: $DB.Order($Q, ...)
+          - pattern: $DB.Select($Q, ...)
+          - pattern: $DB.Having($Q, ...)
+          - pattern: $DB.Joins($Q, ...)
+          - pattern: $DB.Pluck($Q, ...)
+      - pattern-not: $DB.Raw("...", ...)
+      - pattern-not: $DB.Exec("...", ...)
+      - pattern-not: $DB.Where("...", ...)
+      - pattern-not: $DB.Or("...", ...)
+      - pattern-not: $DB.Not("...", ...)
+      - pattern-not: $DB.Order("...", ...)
+      - pattern-not: $DB.Select("...", ...)
+      - pattern-not: $DB.Having("...", ...)
+      - pattern-not: $DB.Joins("...", ...)
+      - pattern-not: $DB.Pluck("...", ...)
+
+  - id: larago-weak-crypto
+    languages: [go]
+    severity: ERROR
+    message: >-
+      MD5, SHA-1, DES, and RC4 are broken for security use. Use SHA-256 or
+      stronger, and AEAD encryption such as AES-GCM.
+    pattern-either:
+      - pattern: import "crypto/md5"
+      - pattern: import "crypto/sha1"
+      - pattern: import "crypto/des"
+      - pattern: import "crypto/rc4"
+
+  - id: larago-unsafe-import
+    languages: [go]
+    severity: ERROR
+    message: >-
+      The unsafe package bypasses Go memory safety. Avoid it, or document and
+      isolate the narrow reason in a reviewed change.
+    pattern: import "unsafe"
+
+  - id: larago-math-rand-import
+    languages: [go]
+    severity: ERROR
+    message: >-
+      math/rand is predictable and must not generate secrets, tokens, session
+      IDs, or passwords. Use crypto/rand for security-sensitive values.
+    pattern-either:
+      - pattern: import "math/rand"
+      - pattern: import "math/rand/v2"
+
+  - id: larago-insecure-skip-verify
+    languages: [go]
+    severity: ERROR
+    message: >-
+      TLS certificate verification is disabled. Keep InsecureSkipVerify false
+      and configure a trusted CA instead.
+    pattern-either:
+      - pattern: 'tls.Config{..., InsecureSkipVerify: true, ...}'
+      - pattern: $CFG.InsecureSkipVerify = true
+
+  - id: larago-request-to-filesystem
+    mode: taint
+    languages: [go]
+    severity: ERROR
+    message: >-
+      A request parameter reaches a filesystem or file-serving sink. Validate
+      the value against a fixed allowlist and resolve it under one base folder.
+    pattern-sources:
+      - pattern: $C.Param(...)
+      - pattern: $C.Query(...)
+      - pattern: $C.DefaultQuery(...)
+      - pattern: $C.PostForm(...)
+    pattern-sinks:
+      - pattern: os.Open($P)
+      - pattern: os.OpenFile($P, ...)
+      - pattern: os.ReadFile($P)
+      - pattern: os.WriteFile($P, ...)
+      - pattern: os.Remove($P)
+      - pattern: os.RemoveAll($P)
+      - pattern: os.Stat($P)
+      - pattern: http.ServeFile($W, $R, $P)
+      - pattern: $C.File($P)
+      - pattern: $C.FileAttachment($P, ...)
