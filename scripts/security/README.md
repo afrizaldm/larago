@@ -70,30 +70,18 @@ is missing.
 
 ## Dependency status (23 Dec 2026)
 
-`SECURITY_VULN=1` is **not** part of the default gate because it currently
-fails on existing dependencies. Run:
+The project is on Go 1.26.0 with `golang.org/x/net` v0.65.0,
+`golang.org/x/text` v0.45.0, `github.com/jackc/pgx/v5` v5.13.0,
+`github.com/golang-jwt/jwt/v5` v5.4.0, `golang.org/x/crypto` v0.61.0, and
+`filippo.io/edwards25519` v1.1.1. The previous module versions carried 10
+reachable vulnerabilities (x/net, x/text, pgx/v5, jwt/v5).
+
+Run:
 
 ```sh
 go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 -format text ./...
 ```
 
-Result: **10 reachable vulnerabilities from 4 modules** (govulncheck also
-reports 17 in imported packages and 24 in required modules not called by this
-code). v1.1.4 was used because it builds with the project's Go 1.22.5; the
-newer v1.11.0 requires Go 1.26 and reports the same reachable set.
-
-| Module | Current | Fixed minimum | Remaining Go requirement |
-| --- | --- | --- | --- |
-| `golang.org/x/net` | v0.27.0 | v0.64.0 | Go 1.26 |
-| `golang.org/x/text` | v0.16.0 | v0.41.0 | Go 1.25 (v0.44.0 pulled by x/net needs 1.26) |
-| `github.com/jackc/pgx/v5` | v5.6.0 | v5.9.2 | Go 1.25 |
-| `github.com/golang-jwt/jwt/v5` | v5.2.1 | v5.2.2 | Go 1.18 |
-
-Advisories: `GO-2026-7052`, `GO-2026-6629`, `GO-2026-6617`, `GO-2026-6612`,
-`GO-2026-6611`, `GO-2026-6603`, `GO-2026-5970`, `GO-2026-5004`,
-`GO-2025-3595`, `GO-2025-3553`. Govulncheck traces are conservative; the
-current code paths include HTTP/2/net-http, `x/text` via `sql.DB.PingContext`,
-`pgx` SQL sanitization, and JWT parsing. A full upgrade needs the Go module
-directive/toolchain (and Docker build image) moved to Go 1.26 plus dependency
-updates; that is tracked separately, not changed by this baseline. After that
-upgrade, enable `SECURITY_VULN=1` as a blocking dependency check.
+Current result: **0 affected vulnerabilities**. `SECURITY_VULN=1` stays opt-in
+in the default gate because govulncheck needs network access; enable it with
+`SECURITY_VULN=1 make security` when the network is available.

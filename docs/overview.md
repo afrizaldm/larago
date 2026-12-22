@@ -4,7 +4,7 @@ A Go web framework with a Laravel feel: routes, middleware, ORM, auth, migration
 
 ## Quick start
 
-Requires Go 1.22 or newer.
+Requires Go 1.26 or newer.
 
 ```bash
 git clone https://github.com/afrizaldm/larago.git
@@ -14,6 +14,10 @@ go build -o goat ./cmd/goat        # Windows: go build -o goat.exe ./cmd/goat
 ```
 
 Without building the binary: `go run ./cmd/goat <command>`.
+
+Run `make check` before committing; it is the same gate CI uses (gofmt, build,
+vet, tests with a 75% coverage floor, a short fuzz smoke run, and the offline
+security baseline).
 
 The server runs at `http://localhost:8080`. No `.env` is needed: the default is SQLite at `database/database.sqlite`. `.env` is optional and follows `.env.example`. Run `goat` and the server from the repo root; the SQLite path is relative to the root.
 

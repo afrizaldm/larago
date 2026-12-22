@@ -54,12 +54,26 @@ First public version. Not tagged yet.
   `/health/ready` and reading `APP_PORT`), `.dockerignore`, and a GitHub Actions
   workflow with `gofmt`, `go build`, `go vet`, tests with a 75% total coverage
   floor, a `-race` job with `CGO_ENABLED=1`, and a `docker build` job.
+- Local and CI gate: `make check` runs gofmt,
+  build, vet, tests with a 75% total coverage floor, a 5 second fuzz smoke run
+  for pagination parsing, mutation checks when `gremlins` or `go-mutesting` is
+  installed (an explicit gap otherwise), and an offline security baseline with
+  optional Gitleaks v8.30.1 and Semgrep CE 1.190.0 layers. CI installs the
+  pinned tools and runs the same gate.
 - Documentation: `docs/decisions.md`, `docs/overview.md`,
   `docs/production.md`, and the README, all in English. `docs/` ships with the
   repo (it is no longer in `.gitignore`).
 
 ### Changed
 
+- Minimum Go version raised from 1.22 to 1.26 (`go.mod` uses `go 1.26.0` and
+  the Docker build image is `golang:1.26-alpine`).
+- Dependencies upgraded to `golang.org/x/net` v0.65.0, `golang.org/x/text`
+  v0.45.0, `github.com/jackc/pgx/v5` v5.13.0, `github.com/golang-jwt/jwt/v5`
+  v5.4.0, `golang.org/x/crypto` v0.61.0, and `filippo.io/edwards25519` v1.1.1,
+  closing the 10 reachable `govulncheck` findings.
+- `.gitattributes` keeps Go, shell, YAML, and documentation files LF on Windows
+  and CI so gofmt and shell checks produce the same result on both.
 - `GET /api/users` and `GET /api/users/:user` return only the authenticated
   user; v1 has no admin role, so other accounts (and their emails) are not
   exposed.
@@ -131,6 +145,12 @@ First public version. Not tagged yet.
 
 ### Security
 
+- `govulncheck` v1.1.4 now reports 0 affected vulnerabilities, down from 10
+  reachable findings in `golang.org/x/net`, `golang.org/x/text`,
+  `github.com/jackc/pgx/v5`, and `github.com/golang-jwt/jwt/v5`.
+- `make check` includes an offline security baseline (secret scan and Go AST
+  pattern checks) and uses Gitleaks v8.30.1 and Semgrep CE 1.190.0 when they
+  are installed; CI installs both pinned tools.
 - Register and login reject passwords longer than 72 characters through the
   validator and longer than 72 bytes through an explicit check, so over-limit
   input, including multibyte text, answers `422` instead of reaching bcrypt.

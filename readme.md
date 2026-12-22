@@ -6,7 +6,7 @@ Status: **minimal v1**. Views/templates are deliberately deferred; responses are
 
 ## Getting started (one path)
 
-Requires Go 1.22 or newer.
+Requires Go 1.26 or newer.
 
 ```bash
 git clone https://github.com/afrizaldm/larago.git
@@ -275,9 +275,17 @@ server/         Gin wrapper
 ## Tests
 
 ```bash
-go build ./...
-go vet ./...
-go test -count=1 ./...
+make check
+```
+
+`make check` is the single local and CI gate: gofmt, build, vet, tests with a
+75% total coverage floor, a 5 second fuzz smoke run for pagination parsing,
+mutation checks when `gremlins` or `go-mutesting` is installed (an explicit gap
+otherwise), and the offline security baseline. Gitleaks and Semgrep run when
+installed and are reported as gaps otherwise. For the dependency check:
+
+```bash
+go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
 ```
 
 Tests cover the new auth paths, JWT on cars, 404/422, the 413 body limit, recovery 500 + request id, logout POST only, car CRUD, sessions without views, singular resource parameters, production validation, log channels, SQLite pool + PRAGMA, migrate up/status/rollback, plus SQL-injection rejection on `/api/users/:user`, car ownership isolation, pagination caps, 405 for wrong methods, password length limits, seed guards and idempotent seeding.
