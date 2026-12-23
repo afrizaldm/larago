@@ -35,9 +35,6 @@ rules:
       - pattern: exec.Command("/usr/bin/bash", ...)
       - pattern: exec.Command("/usr/bin/zsh", ...)
       - pattern: exec.Command("/usr/bin/dash", ...)
-      - pattern: exec.Command("env", ...)
-      - pattern: exec.Command("/usr/bin/env", ...)
-      - pattern: exec.Command("/bin/env", ...)
       - pattern: exec.CommandContext($CTX, "sh", ...)
       - pattern: exec.CommandContext($CTX, "bash", ...)
       - pattern: exec.CommandContext($CTX, "cmd", ...)
@@ -52,9 +49,25 @@ rules:
       - pattern: exec.CommandContext($CTX, "/usr/bin/bash", ...)
       - pattern: exec.CommandContext($CTX, "/usr/bin/zsh", ...)
       - pattern: exec.CommandContext($CTX, "/usr/bin/dash", ...)
-      - pattern: exec.CommandContext($CTX, "env", ...)
-      - pattern: exec.CommandContext($CTX, "/usr/bin/env", ...)
-      - pattern: exec.CommandContext($CTX, "/bin/env", ...)
+
+  - id: larago-exec-env-shell
+    languages: [go]
+    severity: ERROR
+    message: >-
+      env is used to launch a shell, which re-enables command injection through
+      arguments. Run the target program directly with exec.Command instead.
+      The rule matches literal shell names and paths; a dynamic program name
+      passed to env is not detected by this rule.
+    patterns:
+      - pattern-either:
+          - pattern: exec.Command($ENV, ..., $SHELL, ...)
+          - pattern: exec.CommandContext($CTX, $ENV, ..., $SHELL, ...)
+      - metavariable-regex:
+          metavariable: $ENV
+          regex: '^"(?:/usr/bin/|/bin/)?env"$'
+      - metavariable-regex:
+          metavariable: $SHELL
+          regex: '^"(?:/usr/bin/|/bin/|/usr/local/bin/)?(?:sh|bash|zsh|dash|ksh|ash|fish|cmd|cmd\.exe|powershell|pwsh)"$'
 
   - id: larago-gorm-dynamic-query
     languages: [go]

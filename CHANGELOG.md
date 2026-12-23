@@ -67,8 +67,10 @@ First public version. Not tagged yet.
 
 ### Changed
 
-- Minimum Go version raised from 1.22 to 1.26 (`go.mod` uses `go 1.26.0` and
-  the Docker build image is `golang:1.26-alpine`).
+- Minimum Go version raised from 1.22 to 1.26.12 (`go.mod` uses `go 1.26.12`
+  and the Docker build image is `golang:1.26.12-alpine`). Go 1.26.0 had 29
+  reachable standard-library findings in `govulncheck` v1.1.4; the 1.26.12
+  patch release clears them.
 - Dependencies upgraded to `golang.org/x/net` v0.65.0, `golang.org/x/text`
   v0.45.0, `github.com/jackc/pgx/v5` v5.13.0, `github.com/golang-jwt/jwt/v5`
   v5.4.0, `golang.org/x/crypto` v0.61.0, and `filippo.io/edwards25519` v1.1.1,
@@ -146,9 +148,16 @@ First public version. Not tagged yet.
 
 ### Security
 
-- `govulncheck` v1.1.4 now reports 0 affected vulnerabilities, down from 10
-  reachable findings in `golang.org/x/net`, `golang.org/x/text`,
-  `github.com/jackc/pgx/v5`, and `github.com/golang-jwt/jwt/v5`.
+- `govulncheck` v1.1.4 with the minimum Go 1.26.12 toolchain reports 0
+  affected vulnerabilities: 10 reachable dependency findings in
+  `golang.org/x/net`, `golang.org/x/text`, `github.com/jackc/pgx/v5`, and
+  `github.com/golang-jwt/jwt/v5` were closed by upgrading modules, and 29
+  reachable standard-library findings in Go 1.26.0 were closed by pinning the
+  Go 1.26.12 patch release.
+- The Semgrep `larago-exec-env-shell` rule flags `env` only when it launches a
+  literal shell name or path; plain `env VAR=value program` calls are allowed.
+  A dynamic program name passed to `env` is not matched and is documented as a
+  limitation.
 - `make check` includes an offline security baseline (secret scan and Go AST
   pattern checks) and uses Gitleaks v8.30.1 and Semgrep CE 1.190.0 when they
   are installed; CI installs both pinned tools.

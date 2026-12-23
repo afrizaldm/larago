@@ -1,6 +1,6 @@
 module simple-api
 
-go 1.26.0
+go 1.26.12
 
 require (
 	github.com/gin-contrib/sessions v1.0.1

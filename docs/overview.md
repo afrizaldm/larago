@@ -4,7 +4,7 @@ A Go web framework with a Laravel feel: routes, middleware, ORM, auth, migration
 
 ## Quick start
 
-Requires Go 1.26 or newer.
+Requires Go 1.26.12 or newer.
 
 ```bash
 git clone https://github.com/afrizaldm/larago.git

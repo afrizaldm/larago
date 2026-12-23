@@ -6,7 +6,7 @@ Status: **minimal v1**. Views/templates are deliberately deferred; responses are
 
 ## Getting started (one path)
 
-Requires Go 1.26 or newer.
+Requires Go 1.26.12 or newer.
 
 ```bash
 git clone https://github.com/afrizaldm/larago.git

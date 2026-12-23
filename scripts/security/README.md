@@ -11,7 +11,7 @@ the built-in layer, and runs offline by default.
 | Built-in secrets | `scripts/security/scan/main.go` | High-signal tokens/keys in tracked + untracked non-ignored files, plus added lines in `git log --all -p`; generic assignments are skipped in `_test.go` | always |
 | Built-in patterns | same Go scanner, `go/ast` | Non-test Go files: dynamic `exec.Command*`, dynamic shell args, non-literal GORM query clauses, `InsecureSkipVerify`, weak crypto/math-rand/unsafe imports, world-writable modes | always |
 | Secrets (full) | Gitleaks v8.30.1 | `gitleaks dir` (worktree) and `gitleaks git` (history), `--redact` | only if `gitleaks` is already on `PATH` |
-| Patterns (full) | Semgrep CE 1.190.0 | `scripts/security/semgrep.yml` local rules, `--metrics=off` (8 rules incl. taint request param to filesystem) | only if `semgrep` is already on `PATH` |
+| Patterns (full) | Semgrep CE 1.190.0 | `scripts/security/semgrep.yml` local rules, `--metrics=off` (9 rules incl. taint request param to filesystem and `env` launching a shell) | only if `semgrep` is already on `PATH` |
 | Dependencies | govulncheck v1.1.4 | Reachable vulnerabilities in called symbols | opt-in (`SECURITY_VULN=1`), needs network |
 
 The built-in scanner is the guaranteed baseline. It is intentionally
@@ -49,6 +49,13 @@ Notes:
   whole directory.
 - Semgrep scans files tracked by Git. The built-in scanner also scans untracked
   non-ignored files; stage new files or commit them before relying on Semgrep.
+- The Semgrep rule `larago-exec-env-shell` matches `exec.Command("env", ...)` /
+  `exec.CommandContext(ctx, "env", ...)` only when a literal shell name or path
+  (`sh`, `bash`, `zsh`, `dash`, `ksh`, `ash`, `fish`, `cmd`, `cmd.exe`,
+  `powershell`, `pwsh`, optionally under `/bin`, `/usr/bin`, or
+  `/usr/local/bin`) appears among its arguments. Plain `env VAR=value program`
+  calls are allowed. Limitation: a dynamic program name passed to `env` is not
+  detected by this rule.
 - Gitleaks history coverage is limited by clone depth. The script prints a note
   when the clone is shallow; full-history release checks need `fetch-depth: 0`
   (or `git fetch --unshallow`).
@@ -71,18 +78,21 @@ is missing.
 
 ## Dependency status (23 Dec 2026)
 
-The project is on Go 1.26.0 with `golang.org/x/net` v0.65.0,
+The project is on Go 1.26.12 with `golang.org/x/net` v0.65.0,
 `golang.org/x/text` v0.45.0, `github.com/jackc/pgx/v5` v5.13.0,
 `github.com/golang-jwt/jwt/v5` v5.4.0, `golang.org/x/crypto` v0.61.0, and
 `filippo.io/edwards25519` v1.1.1. The previous module versions carried 10
-reachable vulnerabilities (x/net, x/text, pgx/v5, jwt/v5).
+reachable vulnerabilities (x/net, x/text, pgx/v5, jwt/v5). Go 1.26.0 also
+carried 29 reachable standard-library vulnerabilities in govulncheck v1.1.4;
+the 1.26.12 patch release clears them.
 
-Run:
+Run against the minimum toolchain:
 
 ```sh
-go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 -format text ./...
+GOTOOLCHAIN=go1.26.12 go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 -format text ./...
 ```
 
-Current result: **0 affected vulnerabilities**. `SECURITY_VULN=1` stays opt-in
+Current result with Go 1.26.12: **0 affected vulnerabilities** (and 0 with the
+newer local Go 1.27.5 toolchain). `SECURITY_VULN=1` stays opt-in
 in the default gate because govulncheck needs network access; enable it with
 `SECURITY_VULN=1 make security` when the network is available.
