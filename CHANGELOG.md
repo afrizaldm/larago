@@ -54,12 +54,13 @@ First public version. Not tagged yet.
   `/health/ready` and reading `APP_PORT`), `.dockerignore`, and a GitHub Actions
   workflow with `gofmt`, `go build`, `go vet`, tests with a 75% total coverage
   floor, a `-race` job with `CGO_ENABLED=1`, and a `docker build` job.
-- Local and CI gate: `make check` runs gofmt,
-  build, vet, tests with a 75% total coverage floor, a 5 second fuzz smoke run
-  for pagination parsing, mutation checks when `gremlins` or `go-mutesting` is
-  installed (an explicit gap otherwise), and an offline security baseline with
-  optional Gitleaks v8.30.1 and Semgrep CE 1.190.0 layers. CI installs the
-  pinned tools and runs the same gate.
+- Local and CI gate: `make check` runs gofmt, build, vet, tests with a 75%
+  total coverage floor, a 5 second fuzz smoke run for pagination parsing, and
+  an offline security baseline with optional Gitleaks v8.30.1 and Semgrep
+  CE 1.190.0 layers. CI installs the pinned tools and runs the same gate.
+- Optional `make mutation` target for Gremlins or go-mutesting; it is not part
+  of `make check` because the base environment and CI do not install a
+  mutation tool.
 - Documentation: `docs/decisions.md`, `docs/overview.md`,
   `docs/production.md`, and the README, all in English. `docs/` ships with the
   repo (it is no longer in `.gitignore`).

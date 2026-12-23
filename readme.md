@@ -280,9 +280,10 @@ make check
 
 `make check` is the single local and CI gate: gofmt, build, vet, tests with a
 75% total coverage floor, a 5 second fuzz smoke run for pagination parsing,
-mutation checks when `gremlins` or `go-mutesting` is installed (an explicit gap
-otherwise), and the offline security baseline. Gitleaks and Semgrep run when
-installed and are reported as gaps otherwise. For the dependency check:
+and the offline security baseline. Gitleaks and Semgrep run when installed and
+are reported as gaps otherwise. Mutation testing is optional and separate:
+install `gremlins` or `go-mutesting` and run `make mutation` (Gremlins v0.10.1
+needs Go 1.27+, newer than the project minimum). For the dependency check:
 
 ```bash
 go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...

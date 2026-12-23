@@ -31,11 +31,12 @@ SECURITY_OFFLINE=0 sh scripts/security/check.sh    # network tools allowed, but 
 SECURITY_REQUIRE_TOOLS=1 sh scripts/security/check.sh  # fail if Gitleaks/Semgrep is missing
 ```
 
-`make check` runs `fmt-check build vet coverage fuzz mutation security`; the
-Makefile passes `SECURITY_OFFLINE=1` by default, so `make check` runs the
-deterministic offline layer only. `make security SECURITY_VULN=1` enables the
-network checks and currently exits non-zero because of the known dependency
-findings below.
+`make check` runs `fmt-check build vet coverage fuzz security`; the Makefile
+passes `SECURITY_OFFLINE=1` by default, so `make check` runs the deterministic
+offline layer only. `make security SECURITY_VULN=1` enables the network
+govulncheck run; the current dependency set reports 0 affected vulnerabilities.
+Mutation testing is not part of `make check`; use the optional `make mutation`
+target when Gremlins or go-mutesting is installed.
 
 Notes:
 
