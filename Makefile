@@ -18,7 +18,7 @@ endif
 
 .PHONY: check fmt-check build vet test coverage fuzz mutation security race clean
 
-check: fmt-check build vet coverage fuzz mutation security
+check: fmt-check build vet coverage fuzz security
 
 fmt-check:
 	@unformatted="$$(gofmt -l .)"; \
@@ -40,7 +40,15 @@ test:
 
 coverage:
 	$(GO) test -count=1 -coverpkg=./... -coverprofile=$(COVERAGE_PROFILE) ./...
-	@$(GO) tool cover -func=$(COVERAGE_PROFILE) | tail -1 | awk -v min=$(COVERAGE_MIN) '{ \
+	@funcs="$$($(GO) tool cover -func=$(COVERAGE_PROFILE))" || { \
+		echo "coverage: go tool cover failed" >&2; \
+		exit 1; \
+	}; \
+	if [ -z "$$funcs" ]; then \
+		echo "coverage: go tool cover produced no report" >&2; \
+		exit 1; \
+	fi; \
+	printf '%s\n' "$$funcs" | tail -1 | awk -v min=$(COVERAGE_MIN) '{ \
 		pct = $$3; sub("%", "", pct); \
 		printf "total coverage %s%% (floor %s%%)\n", pct, min; \
 		if (pct + 0 < min + 0) { \
@@ -50,7 +58,15 @@ coverage:
 	}'
 
 fuzz:
-	@echo "fuzz: $(FUZZ_TARGET) in $(FUZZ_PACKAGE) for $(FUZZ_TIME)"
+	@listed="$$($(GO) test -list='^$(FUZZ_TARGET)$$' $(FUZZ_PACKAGE))" || { \
+		echo "fuzz: failed to list targets in $(FUZZ_PACKAGE)" >&2; \
+		exit 1; \
+	}; \
+	if ! printf '%s\n' "$$listed" | grep -qx "$(FUZZ_TARGET)"; then \
+		echo "fuzz: target $(FUZZ_TARGET) not found in $(FUZZ_PACKAGE)" >&2; \
+		exit 1; \
+	fi; \
+	echo "fuzz: $(FUZZ_TARGET) in $(FUZZ_PACKAGE) for $(FUZZ_TIME)"
 	$(GO) test -run=^$$ -fuzz='^$(FUZZ_TARGET)$$' -fuzztime=$(FUZZ_TIME) $(FUZZ_PACKAGE)
 
 mutation:
@@ -61,8 +77,9 @@ mutation:
 		echo "mutation: go-mutesting ./..."; \
 		go-mutesting ./...; \
 	else \
-		echo "mutation: skipped (no gremlins or go-mutesting installed)"; \
-		echo "mutation: gap: mutation testing did not run"; \
+		echo "mutation: optional target requires gremlins or go-mutesting on PATH" >&2; \
+		echo "mutation: not part of make check; install a tool and run make mutation explicitly" >&2; \
+		exit 1; \
 	fi
 
 security:
